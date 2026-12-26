@@ -61,7 +61,7 @@ jobs:
             -type f -name sdkmanager -print -quit)
 
           if [ -z "$SDKMANAGER" ]; then
-            echo "ERROR: Android SDK manager tidak ditemukan"
+            echo "ERROR: sdkmanager tidak ditemukan"
             exit 1
           fi
 
@@ -72,18 +72,17 @@ jobs:
             "platforms;android-35" \
             "build-tools;35.0.0"
 
-      - name: Build APK
+      - name: Install Gradle 8.9
         run: |
-          cd "$PROJECT_DIR"
+          wget -q https://services.gradle.org/distributions/gradle-8.9-bin.zip
+          unzip -q gradle-8.9-bin.zip -d "$RUNNER_TEMP"
 
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew assembleDebug --stacktrace
-          else
-            wget -q https://services.gradle.org/distributions/gradle-8.7-bin.zip
-            unzip -q gradle-8.7-bin.zip -d "$RUNNER_TEMP"
-            "$RUNNER_TEMP/gradle-8.7/bin/gradle" assembleDebug --stacktrace
-          fi
+      - name: Build APK with Gradle 8.9
+        run: |
+          "$RUNNER_TEMP/gradle-8.9/bin/gradle" \
+            -p "$PROJECT_DIR" \
+            assembleDebug \
+            --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
