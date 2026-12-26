@@ -21,26 +21,26 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Extract Android project ZIP
-        shell: bash
         run: |
-          ZIP_FILE="Kasir_Ayam_Bakar_Zia_GitHub_AutoBuild.zip"
-          if [ ! -f "$ZIP_FILE" ]; then
-            ZIP_FILE="Kasir_Ayam_Bakar_Zia_Android_Studio.zip"
-          fi
-          if [ -f "$ZIP_FILE" ]; then
-            unzip -o "$ZIP_FILE" -d .
-          else
-            echo "Project ZIP not found in repository."
-            ls -la
-            exit 1
-          fi
+          unzip -o Kasir_Ayam_Bakar_Zia_GitHub_AutoBuild.zip -d .
 
-      - name: Verify Android project structure
-        shell: bash
+      - name: Check project folders
         run: |
-          test -f settings.gradle || { echo "settings.gradle missing"; exit 1; }
-          test -d app || { echo "app folder missing"; exit 1; }
-          test -f app/build.gradle || { echo "app/build.gradle missing"; exit 1; }
-          test -f app/src/main/AndroidManifest.xml || { echo "AndroidManifest.xml missing"; exit 1; }
+          ls -la
+          test -f settings.gradle
+          test -d app
+          test -f app/build.gradle
+          test -f app/src/main/AndroidManifest.xml
 
-      - name: Check Java already installed on runner
+      - name: Set up Java 17
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android SDK packages
+        run: |
+          yes | sdkmanager --licenses
