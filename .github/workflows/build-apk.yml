@@ -15,39 +15,37 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Extract Android Project ZIP
+      - name: Extract Android Project
         run: |
           mkdir -p android-project
 
           if [ -f "Kasir_Ayam_Bakar_Zia_GitHub_AutoBuild.zip" ]; then
-            unzip -o "Kasir_Ayam_Bakar_Zia_GitHub_AutoBuild.zip" -d android-project
-
+            unzip -o Kasir_Ayam_Bakar_Zia_GitHub_AutoBuild.zip -d android-project
           elif [ -f "Kasir_Ayam_Bakar_Zia_Android_Studio.zip" ]; then
-            unzip -o "Kasir_Ayam_Bakar_Zia_Android_Studio.zip" -d android-project
+            unzip -o Kasir_Ayam_Bakar_Zia_Android_Studio.zip -d android-project
           fi
 
       - name: Find Android Project
         run: |
-          PROJECT_DIR=$(find "$GITHUB_WORKSPACE" \
-            -name settings.gradle \
-            -o -name settings.gradle.kts | head -n 1)
+          FILE=$(find "$GITHUB_WORKSPACE" \
+            \( -name settings.gradle -o -name settings.gradle.kts \) \
+            -print -quit)
 
-          if [ -z "$PROJECT_DIR" ]; then
+          if [ -z "$FILE" ]; then
             echo "ERROR: settings.gradle tidak ditemukan"
             exit 1
           fi
 
-          PROJECT_DIR=$(dirname "$PROJECT_DIR")
+          DIR=$(dirname "$FILE")
 
-          if [ ! -d "$PROJECT_DIR/app" ]; then
+          if [ ! -d "$DIR/app" ]; then
             echo "ERROR: Folder app tidak ditemukan"
             exit 1
           fi
 
-          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
-          echo "Android project: $PROJECT_DIR"
+          echo "PROJECT_DIR=$DIR" >> "$GITHUB_ENV"
 
-      - name: Setup Java 17
+      - name: Setup Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -55,25 +53,35 @@ jobs:
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
-        with:
-          packages: |
-            platform-tools
-            platforms;android-35
-            build-tools;35.0.0
 
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Install Android SDK Packages
+        run: |
+          SDKMANAGER=$(find "$ANDROID_HOME/cmdline-tools" \
+            -type f -name sdkmanager -print -quit)
+
+          if [ -z "$SDKMANAGER" ]; then
+            echo "ERROR: sdkmanager tidak ditemukan"
+            exit 1
+          fi
+
+          yes | "$SDKMANAGER" --licenses || true
+
+          "$SDKMANAGER" "platform-tools"
+          "$SDKMANAGER" "platforms;android-35"
+          "$SDKMANAGER" "build-tools;35.0.0"
+
+      - name: Download Gradle
+        run: |
+          wget -q https://services.gradle.org/distributions/gradle-8.7-bin.zip
+          unzip -q gradle-8.7-bin.zip -d "$RUNNER_TEMP"
 
       - name: Build APK
         run: |
           cd "$PROJECT_DIR"
 
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            ./gradlew assembleDebug
-          else
-            gradle assembleDebug
-          fi
+          "$RUNNER_TEMP/gradle-8.7/bin/gradle" \
+            assembleDebug \
+            --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
