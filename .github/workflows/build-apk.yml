@@ -1,6 +1,4 @@
 
-    
-  
 name: Build APK Kasir Ayam Bakar Zia
 
 on:
@@ -9,38 +7,78 @@ on:
     branches:
       - main
 
-permissions:
-  contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Extract Android project ZIP
+      - name: Extract Android Project ZIP
         run: |
-          unzip -o Kasir_Ayam_Bakar_Zia_GitHub_AutoBuild.zip -d .
+          mkdir -p android-project
 
-      - name: Check project folders
+          if [ -f "Kasir_Ayam_Bakar_Zia_GitHub_AutoBuild.zip" ]; then
+            unzip -o "Kasir_Ayam_Bakar_Zia_GitHub_AutoBuild.zip" -d android-project
+
+          elif [ -f "Kasir_Ayam_Bakar_Zia_Android_Studio.zip" ]; then
+            unzip -o "Kasir_Ayam_Bakar_Zia_Android_Studio.zip" -d android-project
+          fi
+
+      - name: Find Android Project
         run: |
-          ls -la
-          test -f settings.gradle
-          test -d app
-          test -f app/build.gradle
-          test -f app/src/main/AndroidManifest.xml
+          PROJECT_DIR=$(find "$GITHUB_WORKSPACE" \
+            -name settings.gradle \
+            -o -name settings.gradle.kts | head -n 1)
 
-      - name: Set up Java 17
-        uses: actions/setup-java@v5
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: settings.gradle tidak ditemukan"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PROJECT_DIR")
+
+          if [ ! -d "$PROJECT_DIR/app" ]; then
+            echo "ERROR: Folder app tidak ditemukan"
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+          echo "Android project: $PROJECT_DIR"
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: 17
 
-      - name: Set up Android SDK
+      - name: Setup Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          packages: |
+            platform-tools
+            platforms;android-35
+            build-tools;35.0.0
 
-      - name: Install Android SDK packages
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build APK
         run: |
-          yes | sdkmanager --licenses
+          cd "$PROJECT_DIR"
+
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew assembleDebug
+          else
+            gradle assembleDebug
+          fi
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kasir-Ayam-Bakar-Zia-APK
+          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
