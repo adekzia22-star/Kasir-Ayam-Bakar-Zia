@@ -77,7 +77,25 @@ jobs:
           wget -q https://services.gradle.org/distributions/gradle-8.9-bin.zip
           unzip -q gradle-8.9-bin.zip -d "$RUNNER_TEMP"
 
-      - name: Build APK with Gradle 8.9
+      - name: Set Java and Kotlin Target to 17
+        run: |
+          cat >> "$PROJECT_DIR/app/build.gradle" <<'EOF'
+
+          android {
+              compileOptions {
+                  sourceCompatibility JavaVersion.VERSION_17
+                  targetCompatibility JavaVersion.VERSION_17
+              }
+          }
+
+          tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          EOF
+
+      - name: Build APK
         run: |
           "$RUNNER_TEMP/gradle-8.9/bin/gradle" \
             -p "$PROJECT_DIR" \
