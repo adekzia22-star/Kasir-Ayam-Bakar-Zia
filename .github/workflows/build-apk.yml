@@ -6,7 +6,8 @@ name: Build APK Kasir Ayam Bakar Zia
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches:
+      - main
 
 permissions:
   contents: read
@@ -28,19 +29,18 @@ jobs:
           if [ -f "$ZIP_FILE" ]; then
             unzip -o "$ZIP_FILE" -d .
           else
-            echo "Project ZIP not found in repository."
+            echo "Project ZIP not found."
             ls -la
             exit 1
           fi
 
       - name: Verify Android project
+        shell: bash
         run: |
           test -f settings.gradle || { echo "settings.gradle missing"; exit 1; }
-          test -d app || { echo "app folder missing after ZIP extraction"; exit 1; }
+          test -d app || { echo "app folder missing"; exit 1; }
           test -f app/build.gradle || { echo "app/build.gradle missing"; exit 1; }
           test -f app/src/main/AndroidManifest.xml || { echo "AndroidManifest.xml missing"; exit 1; }
 
       - name: Setup Java 17
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
+        uses: actions/setup-java@v5
