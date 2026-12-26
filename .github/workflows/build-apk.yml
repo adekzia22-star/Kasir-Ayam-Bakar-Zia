@@ -19,14 +19,23 @@ jobs:
       - name: Checkout Repository
         uses: actions/checkout@v4
 
+      
       - name: Extract Android Project
         run: |
           mkdir -p android-project
 
-          if [ -f "Kasir_Ayam_Bakar_Zia_GitHub_AutoBuild.zip" ]; then
-            unzip -o Kasir_Ayam_Bakar_Zia_GitHub_AutoBuild.zip -d android-project
+          if [ -f "Kasir_Ayam_Bakar_Zia_GitHub_AutoBuild (2).zip" ]; then
+            unzip -o "Kasir_Ayam_Bakar_Zia_GitHub_AutoBuild (2).zip" -d android-project
+
+          elif [ -f "Kasir_Ayam_Bakar_Zia_GitHub_AutoBuild.zip" ]; then
+            unzip -o "Kasir_Ayam_Bakar_Zia_GitHub_AutoBuild.zip" -d android-project
+
           elif [ -f "Kasir_Ayam_Bakar_Zia_Android_Studio.zip" ]; then
-            unzip -o Kasir_Ayam_Bakar_Zia_Android_Studio.zip -d android-project
+            unzip -o "Kasir_Ayam_Bakar_Zia_Android_Studio.zip" -d android-project
+
+          else
+            echo "ERROR: File ZIP proyek Android tidak ditemukan"
+            exit 1
           fi
 
       - name: Find Android Project
