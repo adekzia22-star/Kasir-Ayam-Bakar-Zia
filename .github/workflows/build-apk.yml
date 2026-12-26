@@ -15,6 +15,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -29,12 +30,12 @@ jobs:
           if [ -f "$ZIP_FILE" ]; then
             unzip -o "$ZIP_FILE" -d .
           else
-            echo "Project ZIP not found."
+            echo "Project ZIP not found in repository."
             ls -la
             exit 1
           fi
 
-      - name: Verify Android project
+      - name: Verify Android project structure
         shell: bash
         run: |
           test -f settings.gradle || { echo "settings.gradle missing"; exit 1; }
@@ -42,5 +43,4 @@ jobs:
           test -f app/build.gradle || { echo "app/build.gradle missing"; exit 1; }
           test -f app/src/main/AndroidManifest.xml || { echo "AndroidManifest.xml missing"; exit 1; }
 
-      - name: Setup Java 17
-        uses: actions/setup-java@v5
+      - name: Check Java already installed on runner
